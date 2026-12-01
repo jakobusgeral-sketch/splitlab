@@ -2,7 +2,11 @@
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# --ignore-scripts: better-sqlite3 ships prebuilt Node-API binaries (linux x64/arm64,
+# glibc and musl), but npm would still try to compile it with node-gyp, which needs
+# Python and a C++ toolchain this slim image does not have. Verify the binary loads.
+RUN npm ci --ignore-scripts \
+ && node -e "new (require('better-sqlite3'))(':memory:').close()"
 COPY . .
 RUN npm run build && npm prune --omit=dev
 
