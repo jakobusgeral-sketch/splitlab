@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demo shop</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f6f7f9; --card: #fff; --text: #191919; --muted: #5f6368; --accent: #2370cd; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0b0b0b; --card: #191919; --text: #efefef; --muted: #a8a8a8; --accent: #338ced; } }
+      body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+      main { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+      .card { background: var(--card); border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+      .product { display: grid; grid-template-columns: 160px 1fr; gap: 24px; align-items: center; }
+      .img { width: 160px; height: 160px; border-radius: 12px; background: linear-gradient(135deg, #84b9f3, #2370cd); }
+      button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: 12px 18px; cursor: pointer; background: var(--accent); color: #fff; }
+      button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+      #checkout { margin-left: 8px; }
+      .debug { margin-top: 20px; font-size: 13px; color: var(--muted); }
+      code { font-size: 12px; }
+      [data-hidden] { visibility: hidden; }
+      @media (max-width: 520px) { .product { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <div class="product">
+          <div class="img" role="img" aria-label="Product photo"></div>
+          <div>
+            <h1 style="margin: 0 0 6px">Aurora headphones</h1>
+            <p style="margin: 0 0 16px; color: var(--muted)">Noise cancelling, 30h battery. €129</p>
+            <!-- Hidden until the variant is known to avoid flicker. -->
+            <button id="cta" data-hidden>Add to cart</button>
+            <button id="checkout" class="secondary" hidden>Checkout</button>
+          </div>
+        </div>
+        <div class="debug">
+          <div>User: <code id="uid"></code> · experiment <code id="exp"></code> → <strong id="variant">…</strong> (<span id="reason"></span>)</div>
+          <div id="status"></div>
+          <p><button class="secondary" id="reset">Become a new user</button></p>
+        </div>
+      </div>
+    </main>
+    <script>
+      // Usage: serve this folder (e.g. `npx serve examples/demo-shop` or `python3 -m http.server 8080`)
+      // and open /?host=http://localhost:3000&key=<SDK client key>&exp=<experiment key>
+      const params = new URLSearchParams(location.search);
+      const apiHost = params.get('host') || 'http://localhost:3000';
+      const clientKey = params.get('key') || '';
+      const experimentKey = params.get('exp') || 'buy-button-copy';
+      const script = document.createElement('script');
+      script.src = apiHost + '/sdk/splitlab.js';
+      script.onload = start;
+      script.onerror = () => (document.getElementById('status').textContent = 'Could not load the SDK from ' + apiHost);
+      document.head.appendChild(script);
+
+      async function start() {
+        const client = new Splitlab.Client({ apiHost, clientKey, flushInterval: 500, debug: true });
+        await client.init();
+        const user = client.user(); // persistent anonymous id
+        user.track('page_view');
+
+        const a = user.getAssignment(experimentKey); // logs the exposure if enrolled
+        const cta = document.getElementById('cta');
+        if (a.variant !== 'control') cta.textContent = 'Buy now: free returns';
+        cta.removeAttribute('data-hidden');
+
+        document.getElementById('uid').textContent = user.userId;
+        document.getElementById('exp').textContent = experimentKey;
+        document.getElementById('variant').textContent = a.variant;
+        document.getElementById('reason').textContent = a.reason;
+        if (!client.ready) document.getElementById('status').textContent = 'Config unavailable: check host and key.';
+
+        cta.addEventListener('click', () => {
+          user.track('add_to_cart');
+          document.getElementById('checkout').hidden = false;
+        });
+        document.getElementById('checkout').addEventListener('click', () => {
+          user.track('purchase', 129);
+          document.getElementById('status').textContent = 'Thanks for your order! (purchase tracked)';
+        });
+        document.getElementById('reset').addEventListener('click', () => {
+          localStorage.removeItem('splitlab_uid');
+          document.cookie = 'splitlab_uid=; path=/; max-age=0';
+          location.reload();
+        });
+      }
+    </script>
+  </body>
+</html>

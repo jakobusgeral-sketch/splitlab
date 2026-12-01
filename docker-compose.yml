@@ -1,0 +1,18 @@
+services:
+  splitlab:
+    build: .
+    image: splitlab:latest
+    ports:
+      - "3000:3000"
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?Set ADMIN_TOKEN in .env (see .env.example)}
+      SDK_CLIENT_KEY: ${SDK_CLIENT_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      ANALYSIS_INTERVAL_MINUTES: ${ANALYSIS_INTERVAL_MINUTES:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    volumes:
+      - splitlab-data:/data
+    restart: unless-stopped
+
+volumes:
+  splitlab-data:
