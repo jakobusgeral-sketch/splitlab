@@ -1,5 +1,7 @@
 # Splitlab
 
+[![CI](https://github.com/jakobusgeral-sketch/splitlab/actions/workflows/ci.yml/badge.svg)](https://github.com/jakobusgeral-sketch/splitlab/actions/workflows/ci.yml)
+
 A self-hosted A/B testing platform built to make experiments **trustworthy by default**: deterministic assignment, verified exposure logging, pre-registered designs, and a statistics engine that tells you when (and whether) you can act on a result.
 
 ![Experiment results](docs/images/results.png)
@@ -31,7 +33,7 @@ Most failed experiments are not failures of the idea but of the process: tests s
 
 ## Quick start
 
-Requirements: Node.js 20 or newer.
+Requirements: Node.js 22.12 or newer (tested on 22, 24 and 26).
 
 ```bash
 npm install
@@ -245,6 +247,17 @@ There are 75 tests:
 - Decision rules are unit tested.
 - A full HTTP lifecycle runs through the real routes (auth, pre-registration locks, verification, attribution, clock-skew correction, layers, rollout).
 - The SDK runs against a live server.
+
+CI (GitHub Actions, `.github/workflows/ci.yml`) runs on every push and pull request:
+
+- On Node 22, 24 and 26 it runs the typecheck, the tests, a production build, and a smoke test that seeds the demo data, boots the built server and checks the dashboard, SDK bundle, auth, ingestion and every analysis.
+- A second job builds the Docker image, starts a container, seeds it, and runs the same smoke checks against it.
+
+To run the smoke test locally after a build:
+
+```bash
+npm run smoke -- --seed
+```
 
 ## Security notes
 
